@@ -10,5 +10,7 @@ alwaysApply: false
 - In-page tools в `public/tools/*.js` — IIFE, идемпотентные, `window.__ch_*`.
 - Shared алгоритмы живут в `src/core/` и покрыты Vitest.
 - Не тащить серверный код: всё статическое под GitHub Pages.
+- Библиотеки только из `public/vendor/` (pdf.js, tesseract, SheetJS, html2canvas). Чужой CDN не подключать.
+- PDF — скилл `pdf-browser`. Excel — скилл `excel-export`.
 - Тёмная тема по умолчанию; минимум хрома; один главный CTA на экран.
 - Русская локаль чисел: пробел = тысячи, запятая = дробь.

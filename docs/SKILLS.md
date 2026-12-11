@@ -1,28 +1,50 @@
 # Скиллы и правила
 
-## Проект (`.cursor/skills/`)
+Проверено: **2026-12-11**. Версия продукта **0.17.0**.
 
-| Скилл | Зачем простыми словами |
-|-------|-------------------------|
-| `consolehelper-core` | как устроен продукт и доставка |
-| `table-normalize` | схлопывание лишних строк |
-| `project-docs` | STATUS / CHANGELOG / спринты |
-| `static-tool-hub-architecture` | каталог инструментов без сервера |
-| `hybrid-snippet-delivery` | короткий сниппет ↔ полный код |
-| `table-pipeline-product` | взять → почистить → показать → скачать |
-| `github-pages-release` | версия + выкладка на Pages |
-| `a11y-keyboard-launcher` | клавиатура и доступность меню |
-| `simple-onboarding-wizard` | простой мастер «нажми / скопируй / вставь» |
+Скилл — памятка агенту про конкретный экран. Правило — то, что действует на каждом шаге.
 
-## Личные (user store)
+Живой список папок: `.cursor/skills/`. Проверка, что список не разъехался: `tests/unit/agent-skills.test.ts`.
 
-| Скилл | Зачем |
-|-------|--------|
-| `product-owner-plain` | объяснять как продакту |
-| `github-pages-static` | GitHub Pages |
-| `ux-ui-2026-minimal` | тёмный минимализм |
-| `simple-onboarding-wizard` | онбординг (копия) |
+## Скиллы
+
+| Скилл | Зачем на экране |
+|-------|-----------------|
+| `consolehelper-core` | Куда класть новый инструмент и какой скилл открыть дальше |
+| `hybrid-snippet-delivery` | Обычная закладка и полная закладка, если меню не загрузилось |
+| `table-normalize` | «Умная вёрстка» и «Как на странице»: лишние строки, код рядом с названием |
+| `pdf-browser` | «PDF → текст»: страница, кусок или весь файл, Excel в том же окне |
+| `tool-panel-ux` | Окно инструмента: подписи, «Закрыть», прогресс не двигает текст |
+| `excel-export` | Настоящий `.xlsx` в браузере и запасной `.xls`, если библиотека не открылась |
+| `a11y-keyboard-launcher` | Поиск, Esc, Enter, Alt+Shift+H |
+| `simple-onboarding-wizard` | Пять шагов «Как начать» на сайте |
+| `github-pages-release` | Версия и выкладка через GitHub Actions |
+| `project-docs` | Какой файл документации править |
+
+Две старые заметки перенесены в локальный карантин `fordelete/2026-12-11_skill-overlap/`, потому что повторяли другие: каталог без сервера (теперь в `consolehelper-core`) и четыре шага «взять → почистить → показать → скачать» (теперь в `table-normalize`).
+
+Имён `product-owner-plain`, `github-pages-static`, `ux-ui-2026-minimal` по-прежнему нет. Простой язык — правило `product-voice`. Тёмная тема — правило `typescript-pages`.
+
+## Что взято с рынка и что не ставим
+
+Сверка **2026-12-11**. Звёзды — у всей пачки. Установки — у одного скилла на [skills.sh](https://skills.sh).
+
+| Откуда | Звёзды | Похожий скилл | Установки | Решение |
+|--------|--------|---------------|-----------|---------|
+| [anthropics/skills](https://github.com/anthropics/skills) | ~207 тыс. | PDF / Excel / тесты сайта / «красивый интерфейс» | ~249 тыс. / ~217 тыс. / ~230 тыс. / ~1,2 млн | Не ставить |
+| [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) | ~36 тыс. | проверка интерфейса | ~971 тыс. | Не ставить целиком |
+| Playwright `playwright-dev` | репозиторий Playwright | разработка самого Playwright | ~4 тыс. | Не ставить |
+
+Свои памятки написаны по кнопкам ConsoleHelper: pdf.js и SheetJS в браузере, тесты на TypeScript. Чужие учат Python и другой вид экрана.
 
 ## Правила
 
-`product-voice`, `no-delete-fordelete`, `docs-sync`, `testing-required`, `typescript-pages`, `pre-commit-verify`, `anonymize-no-work-data`
+| Правило | Когда | Зачем |
+|---------|--------|--------|
+| `product-voice` | всегда | Шаги на экране, без жаргона без расшифровки |
+| `docs-sync` | всегда | Какие файлы обновить после шага |
+| `pre-commit-verify` | всегда | `npm run verify` перед коммитом; в конце ответа — версия и текст коммита |
+| `testing-required` | всегда | Новая логика и новая кнопка — с тестом. Браузерные тесты — Playwright на TypeScript |
+| `no-delete-fordelete` | всегда | Не удалять: перенос в `fordelete/` |
+| `anonymize-no-work-data` | всегда | В коде и доках только вымышленные примеры |
+| `typescript-pages` | файлы сайта и инструментов | Vite, инструменты-вставки, библиотеки только из `public/vendor/` |

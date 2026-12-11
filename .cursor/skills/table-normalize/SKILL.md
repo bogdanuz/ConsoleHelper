@@ -1,47 +1,53 @@
 ---
 name: table-normalize
 description: >-
-  Normalizes broken visual tables into flat rows: merge multiline name+id cells,
-  drop empty/zero rows, parse RU numbers, fix extra rows from spatial parsers.
-  Use when fixing table layout, лишние строки, Excel export quality, or dense demo grids.
+  Turns a crooked on-screen table into flat rows: merge a title plus a code,
+  drop empty or all-zero rows, parse Russian numbers, and keep a no-rewrite
+  view. Use when fixing лишние строки, умная вёрстка, name plus id, or the
+  path from capture to Excel.
 ---
 
-# Table Normalize
+# Table normalize
 
-## Problem (from concept screenshot)
+One record often paints as two text lines (title, then a short code). A spatial parser then emits an extra row. Goal: N records → N rows, or N rows with the code in its own column.
 
-One logical entity often renders as **two visual text lines** (title + ID).  
-Spatial parsers create **extra rows**. Goal: N entities → N rows (or N rows with split columns).
+## Screen path
+
+1. Take — outlined area, a DOM table, cards, or a paste.
+2. Clean — «Умная вёрстка» runs `normalizeRows`. It turns on by itself when the tidy grid differs from the raw grid. «Как на странице» leaves the grid alone.
+3. Show — Table Studio: filter, click to select, double-click to edit, click-sum.
+4. Download — Excel / TSV / CSV. Spreadsheet rules: skill `excel-export`.
+
+Switching view asks «Собрать заново? Правки пропадут.» when the grid was edited.
 
 ## Pipeline
 
-1. Ingest rows (`string[][]`) from DOM / `buildGrid` / OCR / paste.
-2. Detect id-like continuation rows.
-3. Merge into parent or split into `name` + `id` columns.
-4. Optional: extract dept suffix `(ЦУП)` → column.
-5. Filter empty / all-zero rows per user flags.
-6. Parse RU numbers for numeric export mode.
+1. Rows (`string[][]`) from DOM, `buildGrid`, PDF `glyphsToGrid`, or paste.
+2. Continuation rows that look like a code merge into the previous row, or split into a name column plus a code column.
+3. Optional trailing `(label)` (`extractDept`, pattern in `normalizeRows.ts`) becomes its own column. Do not invent a real department name.
+4. Drop empty rows and all-zero metric rows only when that option is on.
+5. Russian numbers are parsed at export time, not by destroying the text grid.
 
-## Id heuristics
+## When a row continues the previous one
 
-Treat a row as continuation of previous when most of:
+Most of these are true:
 
-- few non-empty cells (usually 1), aligned under name column;
-- text matches `/^[A-ZА-Я]{0,4}[-_]?\d/i` or short token (`PJ-…`, code);
-- previous row has a long title-like first cell.
+- Few non-empty cells (usually one), under the name column.
+- Text matches `looksLikeId` in `src/core/parseRuNumber.ts` (short code, not a money amount).
+- The previous row's first cell looks like a title (`looksLikeTitle`).
 
-## API (src/core)
+## API
 
-- `normalizeRows(rows, options)` → `{ rows, meta }`
+- `normalizeRows(rows, options)` → `{ rows, meta }` (`src/core/normalizeRows.ts`, options in `src/core/types.ts`)
 - `parseRuNumber(text)` → `number | null`
 - `buildGrid(fragments, merge, gap)` → `string[][]`
+- PDF tables call `smartTableRows` (skill `pdf-browser`)
 
-## Tests required
+## Tests
 
-Always add fixture: input with doubled rows → expected merged output.  
-Keep screenshot-inspired fixture under `tests/unit/fixtures/`.
+Add a fixture: doubled rows in, merged rows out, including an extra-row case. Existing files: `tests/unit/normalizeRows.test.ts`, `sample-extra-rows-normalize.test.ts`, `sample-id-variants-normalize.test.ts`.
 
 ## Do not
 
-- Guess-merge unrelated rows with different column shapes.
-- Destroy raw export path — keep «raw» toggle in UI.
+- Merge rows that do not share a column shape.
+- Remove «Как на странице».

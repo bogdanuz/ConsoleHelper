@@ -342,12 +342,24 @@
         fallback();
       })();
     }),
-    el('button', B, '👁', () => {
-      hidden = !hidden;
-      apply();
-    }),
-    el('button', B, '↻', () => render()),
-    el('button', B + ';background:#a00', '✕', () => window.__tp.destroy()),
+    (() => {
+      const frames = el('button', B, 'Рамки', () => {
+        hidden = !hidden;
+        apply();
+      });
+      frames.title = 'Скрыть или показать обводку найденных таблиц.';
+      return frames;
+    })(),
+    (() => {
+      const again = el('button', B, 'Обновить', () => render());
+      again.title = 'Найти таблицы на странице ещё раз.';
+      return again;
+    })(),
+    (() => {
+      const close = el('button', B + ';background:#a00', 'Закрыть', () => window.__tp.destroy());
+      close.title = 'Убрать инструмент.';
+      return close;
+    })(),
   );
   panel.setAttribute('data-tp', '1');
   root.appendChild(panel);

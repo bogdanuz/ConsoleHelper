@@ -5,8 +5,8 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { alignLines, reconcileGlyphs } from '../../src/core/pdfReconcile';
-import { smartTableRows } from '../../src/core/pdfView';
+import { alignLines, fillLineGaps, reconcileGlyphs } from '../../src/core/pdfReconcile';
+import { composeReadingText, rowsFromScreenText, smartTableRows } from '../../src/core/pdfView';
 import { filterGlyphs, glyphsToGrid, glyphsToPlainText } from '../../src/core/pdfText';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -32,6 +32,11 @@ describe('pdf tool', () => {
     expect(code).not.toContain('127.0.0.1');
     expect(code).not.toContain('max-height:150px');
     expect(code).toContain('Таблица');
+    expect(code).toContain('Закрыть');
+    expect(code).toContain('Крупнее');
+    expect(code).toContain('confidence >= 40');
+    expect(code).toContain('tessedit_pageseg_mode');
+    expect(code).not.toContain('100000');
     expect(code).toContain('textarea');
     expect(code).not.toContain('text-to-table.js');
     (0, eval)(code);
@@ -75,6 +80,34 @@ describe('pdf tool', () => {
       vp,
     );
     expect(recognized.glyphs.map((item) => item.text)).toEqual(['Budget', '100']);
+    const dropped = api._test.wordsToGlyphs(
+      {
+        words: [
+          { text: 'Budget', confidence: 90, bbox: { x0: 10, y0: 10, x1: 60, y1: 24 } },
+          { text: 'noise', confidence: 10, bbox: { x0: 80, y0: 10, x1: 110, y1: 24 } },
+        ],
+      },
+      vp,
+    );
+    expect(dropped.glyphs.map((item) => item.text)).toEqual(['Budget']);
+    const extra = api._test as typeof api._test & {
+      fillLineGaps: typeof fillLineGaps;
+      composeReadingText: typeof composeReadingText;
+      rowsFromScreenText: typeof rowsFromScreenText;
+    };
+    expect(extra.fillLineGaps('Budget', 'Budqet 100')).toBe(fillLineGaps('Budget', 'Budqet 100'));
+    const pages = [
+      {
+        fileGlyphs: [{ text: 'Alpha', x: 10, y: 100, w: 40, h: 10 }],
+        imageGlyphs: [{ text: 'Alpha', x: 10, y: 100, w: 40, h: 10 }],
+      },
+      {
+        fileGlyphs: [{ text: 'Beta', x: 10, y: 100, w: 40, h: 10 }],
+        imageGlyphs: [] as { text: string; x: number; y: number; w: number; h: number }[],
+      },
+    ];
+    expect(extra.composeReadingText(pages)).toBe(composeReadingText(pages));
+    expect(extra.rowsFromScreenText('A\tB')).toEqual(rowsFromScreenText('A\tB'));
     expect(recognized.lines[0]).toBe('Budget 100 шт');
     api.destroy();
   });

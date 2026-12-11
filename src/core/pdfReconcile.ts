@@ -76,6 +76,60 @@ export function reconcileGlyphs(fileGlyphs: PdfGlyph[], imageGlyphs: PdfGlyph[])
   return [...file.filter((_, index) => !dropFile.has(index)), ...extra];
 }
 
+function compactToken(text: string): string {
+  return text.replace(/\s+/g, '').toLowerCase();
+}
+
+function editDistance(left: string, right: string): number {
+  const a = left;
+  const b = right;
+  const prev = Array.from({ length: b.length + 1 }, (_, index) => index);
+  const next = Array.from({ length: b.length + 1 }, () => 0);
+  for (let i = 1; i <= a.length; i++) {
+    next[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      next[j] = Math.min(next[j - 1]! + 1, prev[j]! + 1, prev[j - 1]! + cost);
+    }
+    for (let j = 0; j < prev.length; j++) prev[j] = next[j]!;
+  }
+  return prev[b.length]!;
+}
+
+/** A picture word that is only a misread of a file word is not a new gap. */
+function sameWord(fileWord: string, pictureWord: string): boolean {
+  if (sameText(fileWord, pictureWord)) return true;
+  const left = compactToken(fileWord);
+  const right = compactToken(pictureWord);
+  if (!left || !right) return false;
+  if (/^\d+$/.test(left) || /^\d+$/.test(right)) return left === right;
+  if (Math.abs(left.length - right.length) > 2) return false;
+  const dist = editDistance(left, right);
+  const max = Math.max(left.length, right.length);
+  return dist <= 2 && dist / max <= 0.34;
+}
+
+/**
+ * Keep the file line. Append picture words that are not already there.
+ * A line with no file letters is the picture line.
+ */
+export function fillLineGaps(file: string, picture: string): string {
+  const fileText = String(file || '').trim();
+  const pictureText = String(picture || '').trim();
+  if (!fileText) return pictureText;
+  if (!pictureText) return fileText;
+  const fileCompact = compactToken(fileText);
+  const extras = pictureText.split(/\s+/).filter((token) => {
+    const piece = token.trim();
+    const folded = compactToken(piece);
+    if (!folded) return false;
+    if (fileCompact.includes(folded)) return false;
+    return !fileText.split(/\s+/).some((word) => sameWord(word, piece));
+  });
+  if (!extras.length) return fileText;
+  return `${fileText} ${extras.join(' ')}`;
+}
+
 export type SideLine = { file: string; image: string };
 
 /** One visual line: letters from the file on the left, letters from the picture on the right. */

@@ -255,7 +255,7 @@
     panelNote,
     el('button', B + ';background:#1a7f37', 'Выделить область', pickRegion),
     el('button', B + ';background:#0b5cad', 'Вся видимая зона', () => void run(null)),
-    el('button', B + ';background:#a00', '✕', () => window.__cards.destroy()),
+    el('button', B + ';background:#a00', 'Закрыть', () => window.__cards.destroy()),
   );
   root.appendChild(panel);
 

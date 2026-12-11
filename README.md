@@ -1,6 +1,6 @@
 # ConsoleHelper
 
-**Версия 0.16.0** · [MIT](LICENSE)
+**Версия 0.17.0** · [MIT](LICENSE)
 
 Сайт: https://bogdanuz.github.io/ConsoleHelper/
 

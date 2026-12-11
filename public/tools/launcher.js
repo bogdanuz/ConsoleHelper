@@ -1,5 +1,5 @@
 (async () => {
-  const CH_VERSION = window.__CH_VERSION__ || '0.16.0';
+  const CH_VERSION = window.__CH_VERSION__ || '0.17.0';
   const HOTKEY_CODE = 'KeyH';
   const mode = window.__CH_MODE__ || 'open';
   window.__CH_MODE__ = undefined;

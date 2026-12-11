@@ -1,42 +1,39 @@
 ---
 name: consolehelper-core
 description: >-
-  Guides ConsoleHelper architecture, delivery (snippet/loader/hub), and in-page
-  tool contracts. Use when building tools, launcher, GitHub Pages catalog,
-  fetch loaders, or deciding DOM vs OCR vs paste flows.
+  Guides ConsoleHelper architecture and the in-page tool contract. Use when
+  adding a tool, changing the launcher or the Pages catalog, or choosing
+  between DOM, PDF, screenshot, and paste.
 ---
 
-# ConsoleHelper Core
+# ConsoleHelper core
 
-## Constraints
+Static site on GitHub Pages plus a bookmark that runs tools on the page that has the table. No accounts, no server, no browser extension. The hub cannot read another tab.
 
-- No browser extensions on work PC → snippet / console / hub only.
-- GitHub Pages cannot read another tab's DOM.
-- Never delete files → move to `fordelete/`.
-
-## Delivery
-
-1. Prefer one DevTools snippet that loads `launcher.js` from Pages.
-2. Provide **Copy full code** fallback for strict CSP.
-3. Hub paste/OCR is the path when DOM access is impossible.
+Two bookmarks (ordinary and full) are specified in skill `hybrid-snippet-delivery`.
 
 ## Tool contract
 
-- File: `public/tools/<id>.js` as IIFE.
-- Register in `public/tools.json`.
-- Destroy previous UI on re-run (`window.__ch_<id>`).
-- Read-only toward page data; overlays only.
+- File: `public/tools/<id>.js` as an IIFE.
+- Register the same id in `public/tools.json` and in the hub catalog (`src/ui/catalog.ts`). Hints on the site and in the menu match.
+- Re-running destroys the previous UI (`window.__ch_<id>`).
+- Read the page. Overlays only. Do not write into the host page's data.
 
 ## Shared algorithms
 
-Implement once in `src/core/`, test in `tests/unit/`, port or bundle into tools.
+Implement once in `src/core/`, test in `tests/unit/`, then keep the in-page copy in sync. The page tool is a single file the bookmark can run.
 
-## Docs on every change
+## Which path
 
-Update `docs/STATUS.md`, `docs/CHANGELOG.md`, active sprint file.
+| Need | Where |
+|------|--------|
+| Crooked on-screen table | skill `table-normalize` |
+| PDF file | skill `pdf-browser` |
+| Excel file | skill `excel-export` |
+| Menu keys | skill `a11y-keyboard-launcher` |
+| Install steps | skill `simple-onboarding-wizard` |
 
-## See also
+## Also
 
-- [docs/CONCEPT.md](../../../docs/CONCEPT.md)
 - [docs/architecture/OVERVIEW.md](../../../docs/architecture/OVERVIEW.md)
-- skill `table-normalize` for extra-row fixing
+- Vendored libraries only, from `public/vendor/`. No CDN.

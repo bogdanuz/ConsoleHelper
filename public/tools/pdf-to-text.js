@@ -225,28 +225,87 @@
       }))
       .filter((line) => line.file || line.image);
   };
-  const slideText = (fileGlyphs, imageGlyphs, imageLines) => {
-    const rows = alignLines(fileGlyphs, imageGlyphs);
-    const lines = imageLines || [];
-    if (!rows.length) return lines.filter(Boolean).join('\n');
-    return rows
-      .map((row, index) => {
-        const picture =
-          lines[index] && lines[index].replace(/\s/g, '').length > String(row.image || '').replace(/\s/g, '').length + 1
-            ? lines[index]
-            : row.image;
-        const file = row.file || '';
-        if (!file) return picture || '';
-        if (!picture) return file;
-        const fileCompact = file.replace(/\s/g, '');
-        const pictureCompact = picture.replace(/\s/g, '');
-        if (pictureCompact.includes(fileCompact) && pictureCompact.length > fileCompact.length + 1) return picture;
-        if (fileCompact.includes(pictureCompact)) return file;
-        return (file + ' ' + picture).trim();
-      })
-      .filter(Boolean)
-      .join('\n');
+  const compactToken = (text) => String(text || '').replace(/\s+/g, '').toLowerCase();
+  const editDistance = (a, b) => {
+    const prev = Array.from({ length: b.length + 1 }, (_, index) => index);
+    const next = Array.from({ length: b.length + 1 }, () => 0);
+    for (let i = 1; i <= a.length; i++) {
+      next[0] = i;
+      for (let j = 1; j <= b.length; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        next[j] = Math.min(next[j - 1] + 1, prev[j] + 1, prev[j - 1] + cost);
+      }
+      for (let j = 0; j < prev.length; j++) prev[j] = next[j];
+    }
+    return prev[b.length];
   };
+  const sameWord = (fileWord, pictureWord) => {
+    if (sameText(fileWord, pictureWord)) return true;
+    const left = compactToken(fileWord);
+    const right = compactToken(pictureWord);
+    if (!left || !right) return false;
+    if (/^\d+$/.test(left) || /^\d+$/.test(right)) return left === right;
+    if (Math.abs(left.length - right.length) > 2) return false;
+    const dist = editDistance(left, right);
+    const max = Math.max(left.length, right.length);
+    return dist <= 2 && dist / max <= 0.34;
+  };
+  const fillLineGaps = (file, picture) => {
+    const fileText = String(file || '').trim();
+    const pictureText = String(picture || '').trim();
+    if (!fileText) return pictureText;
+    if (!pictureText) return fileText;
+    const fileCompact = compactToken(fileText);
+    const extras = pictureText.split(/\s+/).filter((token) => {
+      const piece = token.trim();
+      const folded = compactToken(piece);
+      if (!folded) return false;
+      if (fileCompact.includes(folded)) return false;
+      return !fileText.split(/\s+/).some((word) => sameWord(word, piece));
+    });
+    if (!extras.length) return fileText;
+    return fileText + ' ' + extras.join(' ');
+  };
+  const lineKeepsMoreLetters = (lineText, wordTexts) => {
+    const line = String(lineText || '').replace(/\s/g, '');
+    const words = (wordTexts || []).join('').replace(/\s/g, '');
+    return line.length > words.length + 1;
+  };
+  const readingLine = (file, image, imageLine) => {
+    const fileText = String(file || '').trim();
+    const picture =
+      !fileText && imageLine && lineKeepsMoreLetters(imageLine, [image]) ? imageLine : image || '';
+    return fillLineGaps(fileText, picture);
+  };
+  const composeReadingText = (pages) => {
+    const blocks = (pages || []).map((page, index) => {
+      const rows = alignLines(page.fileGlyphs, page.imageGlyphs);
+      const lines = page.imageLines || [];
+      const body = rows.length
+        ? rows
+            .map((row, lineIndex) => readingLine(row.file, row.image, lines[lineIndex] || ''))
+            .filter(Boolean)
+            .join('\n')
+        : lines.filter(Boolean).join('\n');
+      if (pages.length < 2) return body;
+      const label = 'Страница ' + (index + 1);
+      return body ? label + '\n' + body : label;
+    });
+    return blocks.filter(Boolean).join('\n\n');
+  };
+  const composeTablePages = (pages) => {
+    const out = [];
+    (pages || []).forEach((page, index) => {
+      if (pages.length > 1) out.push(['Страница ' + (index + 1)]);
+      smartTableRows(reconcileGlyphs(page.fileGlyphs, page.imageGlyphs)).forEach((row) => out.push(row));
+    });
+    return out;
+  };
+  const rowsFromScreenText = (text) =>
+    String(text || '')
+      .split(/\n/)
+      .map((line) => line.split('\t'))
+      .filter((row) => row.some((cell) => String(cell || '').trim()));
 
   const root = document.createElement('div');
   root.setAttribute('data-pdf', '1');
@@ -292,14 +351,14 @@
   overlay.appendChild(rubber);
   sheet.append(canvas, overlay);
   stage.append(sheet);
-  const body = el('div', 'display:flex;gap:10px;flex:1;min-height:0;flex-wrap:wrap');
+  const body = el('div', 'display:flex;gap:10px;flex:1;min-height:0;flex-wrap:nowrap;overflow:auto');
   const side = el('div', 'flex:1 1 280px;min-width:240px;display:flex;flex-direction:column;gap:6px;min-height:180px');
   const draft = document.createElement('textarea');
   draft.setAttribute('aria-label', 'Текст из PDF');
   draft.placeholder = 'Здесь появится общий текст: буквы из файла и то, что нашлось на картинке. Поле можно править.';
   draft.style.cssText =
     'flex:1;min-height:120px;resize:none;background:#0e0f12;color:#e8eaed;border:1px solid #2a3038;border-radius:8px;padding:10px;font:13px/1.45 ui-monospace,Consolas,monospace;box-sizing:border-box';
-  const progressWrap = el('div', 'display:none');
+  const progressWrap = el('div', 'min-height:28px;visibility:hidden');
   const progressLabel = el('div', 'font-size:12px;color:#e8eaed;margin-bottom:4px', '');
   const progressTrack = el('div', 'height:8px;background:#2a3038;border-radius:99px;overflow:hidden');
   const progressBar = el('div', 'height:100%;width:0%;background:#3d8bff;border-radius:99px;transition:width .15s linear');
@@ -307,10 +366,10 @@
   progressWrap.append(progressLabel, progressTrack);
   const compare = el(
     'div',
-    'display:grid;grid-template-columns:1fr 1fr;gap:6px;font:12px/1.35 ui-monospace,Consolas,monospace',
+    'display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:220px;overflow:auto;font:12px/1.35 ui-monospace,Consolas,monospace',
   );
   const setProgress = (visible, percent, label) => {
-    progressWrap.style.display = visible ? 'block' : 'none';
+    progressWrap.style.visibility = visible ? 'visible' : 'hidden';
     const value = Math.max(0, Math.min(100, Math.round(percent || 0)));
     progressBar.style.width = value + '%';
     progressLabel.textContent = label ? label + ' · ' + value + '%' : value + '%';
@@ -324,11 +383,18 @@
   );
   let viewMode = 'text';
   let lastMerged = [];
+  let lastRows = [];
+  let viewScale = 1.25;
   const textModeBtn = el('button', B + ';background:#0b5cad', 'Как на странице');
   const tableModeBtn = el('button', B, 'Таблица');
+  const screenRows = () => {
+    if (userEdited) return rowsFromScreenText(draft.value);
+    if (lastRows.length) return lastRows;
+    return smartTableRows(lastMerged);
+  };
   const paintTable = () => {
     tableWrap.replaceChildren();
-    const rows = smartTableRows(lastMerged);
+    const rows = screenRows();
     if (!rows.length) {
       tableWrap.append(el('div', 'padding:10px;color:#9aa0a6', 'Сначала выбери, что показать сверху: страницу, кусок или весь файл.'));
       return;
@@ -470,17 +536,21 @@
   };
 
   let pageRender = null;
+  const pageLabel = el('div', 'font-size:12px;color:#e8eaed;min-width:9em', 'Страница —');
+  pageLabel.setAttribute('data-pdf-page', '1');
   const showPage = async (num) => {
     if (!pdfDoc) return;
+    const previous = pageNum;
     const mine = ++token;
     try { pageRender?.cancel(); } catch { /* an older page may already be finished */ }
+    if (previous !== num) setStatus('Дочитываю предыдущую страницу. Потом покажу страницу ' + num + '.');
     pageNum = num;
     region = null;
     rubberBox = null;
     rubber.style.display = 'none';
     const page = await pdfDoc.getPage(num);
     if (mine !== token) return;
-    viewport = page.getViewport({ scale: 1.25 });
+    viewport = page.getViewport({ scale: viewScale });
     canvas.width = viewport.width;
     canvas.height = viewport.height;
     overlay.style.width = viewport.width + 'px';
@@ -500,10 +570,11 @@
     userEdited = false;
     setDraft(glyphsToPlainText(pageGlyphs), true);
     renderCompare(pageGlyphs, []);
+    pageLabel.textContent = 'Страница ' + num + ' из ' + pageCount;
     setStatus(
       pageGlyphs.length
-        ? `Страница ${num} из ${pageCount}. Буквы из файла уже в поле. Смотрю картинку.`
-        : `Страница ${num} из ${pageCount}. В файле букв нет. Смотрю картинку.`,
+        ? `Показываю страницу ${num} из ${pageCount}. Буквы из файла уже в поле. Смотрю картинку.`
+        : `Показываю страницу ${num} из ${pageCount}. В файле букв нет. Смотрю картинку.`,
     );
     modal.style.display = 'flex';
     panel.style.display = 'none';
@@ -704,11 +775,6 @@
         },
       });
       try {
-        await worker.setParameters({ preserve_interword_spaces: '1' });
-      } catch {
-        /* older reader builds ignore this */
-      }
-      try {
         localStorage.setItem('ch-ocr-v1', '1');
       } catch {
         /* private mode */
@@ -720,7 +786,7 @@
     });
     return workerPromise;
   };
-  const keepWord = (word) => word && String(word.text || '').trim() && (word.confidence == null || word.confidence >= 0);
+  const keepWord = (word) => word && String(word.text || '').trim() && (word.confidence == null || word.confidence >= 40);
   const boxGlyph = (text, box, vp) => {
     const a = vp.convertToPdfPoint(box?.x0 || 0, box?.y0 || 0);
     const b = vp.convertToPdfPoint(box?.x1 || 0, box?.y1 || 0);
@@ -762,10 +828,13 @@
     return { glyphs, lines: [] };
   };
   const recognizePage = async (index, myToken, onPart) => {
-    if (ocrByPage.has(index)) return ocrByPage.get(index);
+    const psm = viewMode === 'table' ? '6' : '3';
+    const cacheKey = index + ':' + psm;
+    if (ocrByPage.has(cacheKey)) return ocrByPage.get(cacheKey);
     const page = await pdfDoc.getPage(index);
     const base = page.getViewport({ scale: 1 });
-    const scale = Math.min(1.75, 1800 / Math.max(base.width, 1));
+    const longest = Math.max(base.width, base.height, 1);
+    const scale = Math.min(300 / 72, 2400 / longest);
     const vp = page.getViewport({ scale });
     const shot = document.createElement('canvas');
     shot.width = Math.max(1, Math.floor(vp.width));
@@ -774,60 +843,83 @@
     if (myToken !== token) return null;
     const worker = await ensureWorker((pct, label) => onPart(pct, label));
     if (myToken !== token) return null;
+    if (typeof worker.setParameters === 'function') {
+      try {
+        await worker.setParameters({ tessedit_pageseg_mode: psm });
+      } catch {
+        /* the reader keeps its previous page mode */
+      }
+    }
     onPart(0, 'Распознаю картинку');
     const result = await worker.recognize(shot);
     if (myToken !== token) return null;
     const parsed = wordsToGlyphs(result && result.data, vp);
-    const glyphs = parsed.glyphs || [];
-    ocrByPage.set(index, glyphs);
-    ocrLines.set(index, parsed.lines || []);
-    return glyphs;
+    const packed = { glyphs: parsed.glyphs || [], lines: parsed.lines || [] };
+    ocrByPage.set(cacheKey, packed);
+    return packed;
   };
   const gather = async (which, myToken) => {
     const indexes = which === 'file' ? Array.from({ length: pageCount }, (_, i) => i + 1) : [pageNum];
-    const fileAll = [];
-    const imageAll = [];
-    const imageLines = [];
+    const pages = [];
     for (let n = 0; n < indexes.length; n++) {
       if (myToken !== token) return null;
       const index = indexes[n];
-      const dy = which === 'file' ? (index - 1) * 100000 : 0;
       let fileGlyphs = index === glyphsPage ? pageGlyphs : null;
       if (!fileGlyphs) fileGlyphs = await glyphsFromPage(await pdfDoc.getPage(index));
-      fileAll.push(...fileGlyphs.map((item) => ({ ...item, y: item.y - dy })));
-      const imageGlyphs = await recognizePage(index, myToken, (pct, label) => {
+      const recognized = await recognizePage(index, myToken, (pct, label) => {
         const overall = ((n + pct / 100) / indexes.length) * 100;
         const prefix = indexes.length > 1 ? `Страница ${index} из ${pageCount}. ` : '';
         setProgress(true, overall, prefix + label);
       });
-      if (imageGlyphs == null || myToken !== token) return null;
-      imageAll.push(...imageGlyphs.map((item) => ({ ...item, y: item.y - dy })));
-      imageLines.push(...(ocrLines.get(index) || []));
+      if (!recognized || myToken !== token) return null;
+      const imageGlyphs = recognized.glyphs || [];
+      pages.push({
+        fileGlyphs: which === 'region' ? filterGlyphs(fileGlyphs, region) : fileGlyphs,
+        imageGlyphs: which === 'region' ? filterGlyphs(imageGlyphs, region) : imageGlyphs,
+        imageLines: recognized.lines || [],
+      });
     }
-    return {
-      file: which === 'region' ? filterGlyphs(fileAll, region) : fileAll,
-      image: which === 'region' ? filterGlyphs(imageAll, region) : imageAll,
-      imageLines,
-    };
+    return { pages };
+  };
+  const renderComparePages = (pages) => {
+    const line = (text, color) => el('div', 'white-space:pre-wrap;color:' + color + ';min-height:1.2em', text || '—');
+    compare.replaceChildren(
+      el('div', 'color:#9aa0a6', 'Из файла'),
+      el('div', 'color:#9ecbff', 'С картинки'),
+    );
+    let any = false;
+    (pages || []).forEach((page, index) => {
+      if (pages.length > 1) {
+        compare.append(line('Страница ' + (index + 1), '#9aa0a6'), line('', '#9aa0a6'));
+      }
+      alignLines(page.fileGlyphs, page.imageGlyphs).forEach((row) => {
+        any = true;
+        compare.append(line(row.file, '#e8eaed'), line(row.image, '#9ecbff'));
+      });
+    });
+    if (!any) compare.append(line('пусто', '#9aa0a6'), line('пусто', '#9aa0a6'));
   };
   const finishView = async (which, myToken, force) => {
     try {
       setProgress(true, 1, 'Смотрю картинку');
       const found = await gather(which, myToken);
       if (!found || myToken !== token) return;
-      const merged = reconcileGlyphs(found.file, found.image);
-      lastMerged = merged;
-      renderCompare(found.file, found.image);
+      const text = composeReadingText(found.pages);
+      lastRows = composeTablePages(found.pages);
+      lastMerged = found.pages.length === 1
+        ? reconcileGlyphs(found.pages[0].fileGlyphs, found.pages[0].imageGlyphs)
+        : [];
+      renderComparePages(found.pages);
       setProgress(false, 100, '');
       const label = which === 'file' ? 'весь файл' : which === 'region' ? 'обведённый кусок' : 'эта страница';
-      if (!merged.length) {
+      if (!text.trim() && !lastRows.length) {
         setDraft('', force);
         if (viewMode === 'table') paintTable();
         setStatus('Ни в файле, ни на картинке букв не нашлось.');
         return;
       }
       const before = userEdited;
-      setDraft(slideText(found.file, found.image, found.imageLines), force);
+      setDraft(text, force);
       if (viewMode === 'table') paintTable();
       if (!force && before) setStatus('Картинка готова. Поле не менял: ты уже правил текст.');
       else setStatus(`Показываю: ${label}. Вид можно сменить: «Как на странице» или «Таблица».`);
@@ -850,7 +942,7 @@
   };
 
   const copyDraft = async () => {
-    const tableText = smartTableRows(lastMerged).map((row) => row.join('\t')).join('\n');
+    const tableText = screenRows().map((row) => row.join('\t')).join('\n');
     const text = viewMode === 'table' && tableText.trim() ? tableText : draft.value;
     if (!text.trim()) {
       setStatus('В поле пока пусто.');
@@ -880,7 +972,7 @@
   let excelBusy = false;
   const downloadExcel = async () => {
     if (excelBusy) return;
-    const rows = smartTableRows(lastMerged);
+    const rows = screenRows();
     if (!rows.length) {
       setStatus('Сначала выбери, что показать сверху.');
       return;
@@ -966,17 +1058,20 @@
     setStatus('Собираю таблицу из файла и картинки.');
     const found = await gather(which, mine);
     if (!found || mine !== token) return;
-    const merged = reconcileGlyphs(found.file, found.image);
+    const rows = composeTablePages(found.pages);
     setProgress(false, 100, '');
-    renderCompare(found.file, found.image);
-    if (!merged.length) {
+    renderComparePages(found.pages);
+    if (!rows.length) {
       setStatus('Ни в файле, ни на картинке букв не нашлось.');
       return;
     }
-    lastMerged = merged;
-    setDraft(glyphsToPlainText(merged), true);
+    lastRows = rows;
+    lastMerged = found.pages.length === 1
+      ? reconcileGlyphs(found.pages[0].fileGlyphs, found.pages[0].imageGlyphs)
+      : [];
+    setDraft(composeReadingText(found.pages), true);
     setView('table');
-    await openTableRows(smartTableRows(merged));
+    await openTableRows(rows);
     setStatus('Таблица открыта. Закрывается кнопкой «Закрыть таблицу» или клавишей Esc.');
   };
 
@@ -1104,20 +1199,40 @@
   prevBtn.setAttribute('aria-label', 'Предыдущая страница');
   nextBtn.setAttribute('aria-label', 'Следующая страница');
   const showLabel = el('div', 'font-size:12px;color:#9aa0a6;margin-right:2px', 'Показать:');
+  const zoomOut = tip('Мельче', B, 'Уменьшить страницу на экране. Распознавание от этого не мельчает.', () => {
+    if (!pdfDoc) {
+      setStatus('Сначала выбери PDF.');
+      return;
+    }
+    viewScale = Math.min(3, Math.max(0.5, Math.round(viewScale * 0.8 * 100) / 100));
+    void showPage(pageNum);
+  });
+  const zoomIn = tip('Крупнее', B, 'Увеличить страницу на экране.', () => {
+    if (!pdfDoc) {
+      setStatus('Сначала выбери PDF.');
+      return;
+    }
+    viewScale = Math.min(3, Math.max(0.5, Math.round(viewScale * 1.25 * 100) / 100));
+    void showPage(pageNum);
+  });
   bar.append(
     prevBtn,
     nextBtn,
+    pageLabel,
     showLabel,
     sourceBtns.page,
     sourceBtns.region,
     sourceBtns.file,
+    zoomOut,
+    zoomIn,
   );
   const fold = tip('Свернуть окно', B + ';margin-left:auto', 'Спрятать окно. Файл останется, его можно открыть снова.', () => {
     closeTable();
     modal.style.display = 'none';
     panel.style.display = 'flex';
   });
-  bar.append(fold);
+  const closeWindow = tip('Закрыть', B + ';background:#a00', 'Убрать инструмент. Файл придётся выбрать снова.', () => window.__pdf.destroy());
+  bar.append(fold, closeWindow);
   switchRow.append(
     tip('Скопировать', B + ';background:#0b5cad', 'Скопировать то, что сейчас видно: текст как на странице или таблицу.', () => void copyDraft()),
     tip('Скачать Excel', B + ';background:#1a7f37', 'Скачать таблицу файлом Excel. Окно не меняется.', () => void downloadExcel()),
@@ -1159,9 +1274,14 @@
       alignLines,
       smartTableRows,
       wordsToGlyphs,
+      fillLineGaps,
+      composeReadingText,
+      rowsFromScreenText,
       openTableRows,
       setMerged: (glyphs) => {
         lastMerged = glyphs || [];
+        lastRows = smartTableRows(lastMerged);
+        userEdited = false;
       },
     },
   };

@@ -36,4 +36,19 @@ test.describe('hub onboarding', () => {
     await expect(page.locator('.card-title')).toHaveCount(5);
     await expect(page.locator('.card-title').first()).toContainText(/таблица/i);
   });
+
+  test('pdf tool window shows page, zoom, and close', async ({ page }) => {
+    await page.goto('./');
+    await page.addScriptTag({ url: 'tools/pdf-to-text.js' });
+    await expect(page.getByRole('button', { name: 'Выбрать PDF' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Крупнее', includeHidden: true })).toBeAttached();
+    await expect(page.getByRole('button', { name: 'Мельче', includeHidden: true })).toBeAttached();
+    await expect(page.getByRole('button', { name: 'Закрыть', exact: true, includeHidden: true })).toBeAttached();
+    await expect(page.locator('[data-pdf-page]')).toHaveText('Страница —');
+    await page.locator('[data-pdf]').evaluate((root) => {
+      const close = [...root.querySelectorAll('button')].find((node) => node.textContent === 'Закрыть');
+      close?.click();
+    });
+    await expect(page.getByRole('button', { name: 'Выбрать PDF' })).toHaveCount(0);
+  });
 });
