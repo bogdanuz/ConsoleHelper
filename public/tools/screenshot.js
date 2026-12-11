@@ -397,24 +397,6 @@
     }),
   );
   root.appendChild(panel);
-  panel.style.transition = 'transform .2s ease';
-  panel.style.transform = 'translateX(0)';
-  let dockTimer = 0;
-  panel.addEventListener('mouseenter', () => {
-    clearTimeout(dockTimer);
-    panel.style.transform = 'translateX(0)';
-  });
-  panel.addEventListener('mouseleave', () => {
-    clearTimeout(dockTimer);
-    dockTimer = setTimeout(() => {
-      if (panel.dataset.chHold === '1') return;
-      panel.style.transform = 'translateX(calc(100% - 36px))';
-    }, 2000);
-  });
-  panel._chHold = (on) => {
-    panel.dataset.chHold = on ? '1' : '';
-    if (on) panel.style.transform = 'translateX(0)';
-  };
 
   window.__ch_shot = { destroy };
 })();

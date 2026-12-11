@@ -7,6 +7,7 @@
 - After changes: update STATUS, CHANGELOG `[Unreleased]`, active sprint. If no sprint is active, STATUS + CHANGELOG are enough.
 - New logic → tests; run `npm test` / `npm run verify` before commit.
 - Always end meaningful work with: version (and bump if needed) + ready-to-paste commit message for the owner.
+- Never `git commit` or `git push`. The owner commits in GitHub Desktop.
 
 ## Skills
 

@@ -1,0 +1,37 @@
+name: Update repository About
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/about.json']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  about:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Apply description, site and topics
+        env:
+          ABOUT_TOKEN: ${{ secrets.ABOUT_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ -z "$ABOUT_TOKEN" ]; then
+            echo "::notice::Секрет ABOUT_TOKEN не задан, описание не обновлено. Как задать: docs/DEPLOY.md"
+            exit 0
+          fi
+          api() {
+            curl -sS --fail-with-body -X "$1" "https://api.github.com/repos/$REPO$2" \
+              -H "Authorization: Bearer $ABOUT_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              -d "$3" > /dev/null
+          }
+          api PATCH "" "$(jq '{description, homepage}' .github/about.json)"
+          api PUT "/topics" "$(jq '{names: .topics}' .github/about.json)"
+          echo "Описание обновлено."

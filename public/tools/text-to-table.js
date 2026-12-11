@@ -24,7 +24,7 @@
     if (on) e.onclick = on;
     return e;
   };
-  const B = 'pointer-events:auto;cursor:pointer;border:0;border-radius:6px;padding:8px 12px;color:#fff;background:#333;font:600 13px sans-serif;margin:0 3px';
+  const B = 'pointer-events:auto;cursor:pointer;border:0;border-radius:8px;padding:8px 12px;color:#e8eaed;background:#1e232b;font:600 13px system-ui,sans-serif;margin:0';
 
   const parseRuNumber = (raw) => {
     const s = String(raw || '').trim();
@@ -502,13 +502,14 @@
     const canLabel = pairLabelValues(frags, Math.max(merge, 8)).use;
     if (!canLabel) labelValues = false;
     const raw = !labelValues && !codeColumn;
-    asIsBtn.style.background = raw ? '#0b5cad' : '#333';
-    codeBtn.style.background = codeColumn ? '#0b5cad' : '#333';
+    asIsBtn.style.background = raw ? '#3d8bff' : '#1e232b';
+    codeBtn.style.background = codeColumn ? '#3d8bff' : '#1e232b';
     labelBtn.style.display = canLabel ? '' : 'none';
-    labelBtn.style.background = labelValues ? '#0b5cad' : '#333';
+    labelBtn.style.background = labelValues ? '#3d8bff' : '#1e232b';
   };
-  const askRebuild = (fn) => {
-    if (dirty && !confirm('Собрать заново? Правки пропадут.')) return;
+  const askRebuild = (fn, question) => {
+    const ask = question || 'Собрать таблицу заново? Правки в ячейках пропадут.';
+    if (dirty && !confirm(ask)) return;
     userPickedModes = true;
     dirty = false;
     fn();
@@ -549,7 +550,7 @@
     const applied = applyCaptureModes(base, frags, labelValues, codeColumn, Math.max(merge, 8));
     rawGrid = base;
     grid = applied.rows;
-    status.textContent = `Слов: ${frags.length}, строк: ${grid.length}, столбцов: ${colsN(grid)}${applied.note ? ' · ' + applied.note : ''}`;
+    status.textContent = `${grid.length} строк, ${colsN(grid)} столбцов${applied.note ? '. ' + applied.note : ''}`;
     try {
       const Studio = await ensureStudio();
       studioApi?.destroy?.();
@@ -575,24 +576,28 @@
     askRebuild(() => {
       gap = Math.max(4, gap - 4);
       gIn.value = String(gap);
-    });
+    }, 'Собрать столбцы заново? Правки в ячейках пропадут.');
   });
   closer.title = 'Границы столбцов ближе. Пока не нажато, сетка как при первом запуске.';
   const wider = el('button', B, 'Столбцы дальше', () => {
     askRebuild(() => {
       gap = gap + 4;
       gIn.value = String(gap);
-    });
+    }, 'Собрать столбцы заново? Правки в ячейках пропадут.');
   });
   wider.title = 'Границы столбцов дальше. Пока не нажато, сетка как при первом запуске.';
   paintModes();
-  bar.append(backBtn, status, asIsBtn, codeBtn, labelBtn, closer, wider, tune,
-    el('button', B + ';background:#1a7f37', 'Excel', downloadExcel),
-    el('button', B + ';background:#0b5cad', 'CSV', downloadCsv),
-    el('button', B + ';background:#0b5cad', 'Копировать в Excel (TSV)', copyTSV),
+  const rowLook = el('div', 'display:flex;gap:6px;align-items:center;flex-wrap:wrap');
+  const rowSave = el('div', 'display:flex;gap:6px;align-items:center;flex-wrap:wrap');
+  const excelBtn = el('button', B + ';background:#1a7f37;color:#fff', 'Скачать Excel', downloadExcel);
+  rowLook.append(backBtn, asIsBtn, codeBtn, labelBtn, closer, wider);
+  rowSave.append(
+    excelBtn,
+    el('button', B, 'CSV', downloadCsv),
+    el('button', B, 'Копировать в Excel', copyTSV),
     (() => {
       const wrapTune = el('div', 'position:relative', '');
-      const tuneBtn = el('button', B, 'Сетка', () => {
+      const tuneBtn = el('button', B, 'Точнее', () => {
         tune.style.display = tune.style.display === 'flex' ? 'none' : 'flex';
       });
       tuneBtn.title =
@@ -602,12 +607,10 @@
       wrapTune.append(tuneBtn, tune);
       return wrapTune;
     })(),
-    el('button', B, 'Закрыть', () => {
-      modal.style.display = 'none';
-      studioApi?.destroy?.();
-      studioApi = null;
-    }),
   );
+  bar.style.flexDirection = 'column';
+  bar.style.alignItems = 'stretch';
+  bar.append(status, rowLook, rowSave);
   modal.append(bar, view);
   const dragFrom = (handle, win) => {
     let on = false;
@@ -627,16 +630,22 @@
       win.style.left = ox + 'px';
       win.style.top = oy + 'px';
     });
-    addEventListener('mousemove', (e) => {
+    const onMove = (e) => {
       if (!on) return;
       win.style.left = ox + e.clientX - sx + 'px';
       win.style.top = oy + e.clientY - sy + 'px';
-    });
-    addEventListener('mouseup', () => {
+    };
+    const onUp = () => {
       on = false;
-    });
+    };
+    addEventListener('mousemove', onMove);
+    addEventListener('mouseup', onUp);
+    return () => {
+      removeEventListener('mousemove', onMove);
+      removeEventListener('mouseup', onUp);
+    };
   };
-  dragFrom(bar, modal);
+  const stopDrag = dragFrom(bar, modal);
   root.appendChild(modal);
 
   let scrolling = false;
@@ -844,6 +853,7 @@
     destroy() {
       removeEventListener('keydown', onToolEsc, true);
       removeEventListener('keydown', onScrollEsc, true);
+      stopDrag();
       studioApi?.destroy?.();
       root.remove();
       delete window.__tx;

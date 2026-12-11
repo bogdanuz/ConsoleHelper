@@ -1,0 +1,13 @@
+---
+description: Never commit or push; the owner commits in GitHub Desktop
+alwaysApply: true
+---
+
+# Коммит только через GitHub Desktop
+
+Владелец сам нажимает Commit и Push в GitHub Desktop.
+
+- Не запускай `git commit`, `git push`, теги и пул-реквесты.
+- Даже если просят «выложить» или «раскатить»: подготовь файлы, прогони проверки, если просили, и отдай готовый текст коммита. Кнопку Commit не нажимай.
+- `git add` тоже не делай, чтобы в Desktop было видно, что изменилось.
+- Секреты (`.env`, ключи) в коммит не предлагай.

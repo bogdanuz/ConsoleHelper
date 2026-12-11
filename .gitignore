@@ -13,6 +13,12 @@ public/vendor/pdf.worker.min.js
 public/vendor/tesseract/
 .cursor/skills/pdf-browser/
 
+# Private samples, grabbed files, and scratch notes — this computer only
+local/
+samples/local/
+downloads/
+*.har
+
 # Quarantine instead of delete — local only, never on GitHub
 fordelete/
 

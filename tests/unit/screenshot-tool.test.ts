@@ -19,6 +19,9 @@ describe('screenshot tool', () => {
     expect(code).toContain('Страница уже вся загружена');
     expect(code).toContain('подгружается при прокрутке');
     expect(code).toContain('Выделить область');
+    expect(code).toContain('Закрыть');
+    expect(code).not.toContain('translateX(calc(100%');
+    expect(code).not.toContain('alert(');
     expect(code).toContain('ignoreElements');
     expect(code).toContain('[data-cards]');
     expect(code).toContain('Esc — стоп');
@@ -28,5 +31,14 @@ describe('screenshot tool', () => {
   it('ships vendor file on disk', () => {
     const size = readFileSync(join(root, 'public/vendor/html2canvas.min.js')).byteLength;
     expect(size).toBeGreaterThan(10_000);
+  });
+});
+
+describe('cards panel', () => {
+  it('keeps a labeled close and no system alert', () => {
+    const code = readFileSync(join(root, 'public/tools/cards-to-table.js'), 'utf8');
+    expect(code).toContain('Закрыть');
+    expect(code).toContain('Карточки → таблица');
+    expect(code).not.toContain('alert(');
   });
 });

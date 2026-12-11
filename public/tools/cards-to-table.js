@@ -20,7 +20,7 @@
     return e;
   };
   const B =
-    'pointer-events:auto;cursor:pointer;border:0;border-radius:6px;padding:8px 12px;color:#fff;background:#333;font:600 13px sans-serif;margin:0 3px';
+    'pointer-events:auto;cursor:pointer;border:0;border-radius:8px;padding:8px 12px;color:#e8eaed;background:#1e232b;font:600 13px system-ui,sans-serif;margin:0';
 
   const txt = (n) => (n.textContent || '').replace(/\s+/g, ' ').trim();
   const sig = (e) =>
@@ -237,7 +237,7 @@
   bar.append(
     status,
     el('button', B + ';background:#1a7f37', 'Excel', () => void downloadExcel()),
-    el('button', B, 'Закрыть', () => {
+    el('button', B, 'Назад', () => {
       modal.style.display = 'none';
       studioApi?.destroy?.();
       studioApi = null;
@@ -251,11 +251,11 @@
     'position:fixed;right:16px;bottom:16px;pointer-events:auto;background:#171a1f;color:#e8eaed;border:1px solid #2a3038;border-radius:10px;padding:8px;box-shadow:0 2px 12px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:6px;max-width:280px',
   );
   panel.append(
-    el('div', 'font-size:12px;color:#9aa0a6', 'Плитки/карточки → строки таблицы · Esc — закрыть'),
+    el('div', 'font-weight:600', 'Карточки → таблица'),
     panelNote,
-    el('button', B + ';background:#1a7f37', 'Выделить область', pickRegion),
-    el('button', B + ';background:#0b5cad', 'Вся видимая зона', () => void run(null)),
-    el('button', B + ';background:#a00', 'Закрыть', () => window.__cards.destroy()),
+    el('button', B + ';background:#3d8bff;color:#fff', 'Вся видимая зона', () => void run(null)),
+    el('button', B, 'Выделить область', pickRegion),
+    el('button', B + ';background:#a00;color:#fff', 'Закрыть', () => window.__cards.destroy()),
   );
   root.appendChild(panel);
 

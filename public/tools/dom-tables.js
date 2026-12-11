@@ -222,7 +222,7 @@
     return e;
   };
   const B =
-    'pointer-events:auto;cursor:pointer;border:0;border-radius:6px;padding:8px 12px;color:#fff;background:#333;font:600 13px sans-serif;margin:0 3px';
+    'pointer-events:auto;cursor:pointer;border:0;border-radius:8px;padding:8px 12px;color:#e8eaed;background:#1e232b;font:600 13px system-ui,sans-serif;margin:0';
 
   const ensureStudio = async () => {
     if (window.__CH_Studio?.mount) return window.__CH_Studio;
@@ -384,8 +384,8 @@
   const view = el('div', 'flex:1;overflow:hidden;display:flex;flex-direction:column;min-height:0');
   const paintModes = () => {
     const raw = !codeColumn;
-    asIsBtn.style.background = raw ? '#0b5cad' : '#333';
-    codeBtn.style.background = codeColumn ? '#0b5cad' : '#333';
+    asIsBtn.style.background = raw ? '#3d8bff' : '#1e232b';
+    codeBtn.style.background = codeColumn ? '#3d8bff' : '#1e232b';
   };
   const retune = (fn) => {
     if (dirty && !confirm('Собрать заново? Правки пропадут.')) return;
@@ -418,14 +418,13 @@
       dirty = false;
     }
     studioTitle = title || studioTitle || 'Таблица';
-    let note = '';
     studioRows = pad(studioRaw);
     if (!userPickedModes) {
       codeColumn = JSON.stringify(normalizeRows(studioRaw).rows) !== JSON.stringify(studioRaw);
     }
     if (codeColumn) studioRows = normalizeRows(studioRaw).rows;
     paintModes();
-    status.textContent = `${studioTitle}: строк ${studioRows.length}${note ? ' · ' + note : ''}`;
+    status.textContent = `${studioTitle}: ${studioRows.length} строк`;
     modal.style.display = 'flex';
     try {
       const Studio = await ensureStudio();
@@ -448,20 +447,15 @@
     studioApi = null;
   });
   backBtn.title = 'Вернуться к списку таблиц. Инструмент останется.';
-  bar.append(
-    backBtn,
-    status,
-    asIsBtn,
-    codeBtn,
-    el('button', B + ';background:#1a7f37', 'Excel', () => void downloadExcel(currentRows())),
-    el('button', B + ';background:#0b5cad', 'CSV', downloadCsv),
-    el('button', B + ';background:#0b5cad', 'Копировать в Excel (TSV)', copyTSV),
-    el('button', B, 'Закрыть', () => {
-      modal.style.display = 'none';
-      studioApi?.destroy?.();
-      studioApi = null;
-    }),
-  );
+  const rowLook = el('div', 'display:flex;gap:6px;align-items:center;flex-wrap:wrap');
+  const rowSave = el('div', 'display:flex;gap:6px;align-items:center;flex-wrap:wrap');
+  rowLook.append(backBtn, asIsBtn, codeBtn);
+  rowSave.append(el('button', B + ';background:#1a7f37;color:#fff', 'Скачать Excel', () => void downloadExcel(currentRows())),
+    el('button', B, 'CSV', downloadCsv),
+    el('button', B, 'Копировать в Excel', copyTSV));
+  bar.style.flexDirection = 'column';
+  bar.style.alignItems = 'stretch';
+  bar.append(status, rowLook, rowSave);
   modal.append(bar, view);
   root.appendChild(modal);
 
@@ -501,13 +495,13 @@
       c.badge = el(
         'div',
         `position:fixed;pointer-events:auto;cursor:pointer;background:${c.color};color:#fff;padding:4px 8px;border-radius:5px;box-shadow:0 1px 6px rgba(0,0,0,.4)`,
-        `#${k + 1} · ${c.rows}×${c.cols} ✎`,
+        'Открыть',
         (e) => {
           e.stopPropagation();
           void openStudio(c.get(), 'Таблица ' + (k + 1));
         },
       );
-      c.badge.title = 'Открыть в редакторе';
+      c.badge.title = `${c.rows} строк, ${c.cols} столбцов. Открыть в редакторе.`;
       root.appendChild(c.badge);
       return c;
     });

@@ -10,4 +10,6 @@ export * from './studioStats';
 export * from './exportXlsx';
 export * from './pairLabelValues';
 export * from './captureModes';
+export * from './mediaGrab';
+export * from './textDoc';
 export * from './pinnedDelta';

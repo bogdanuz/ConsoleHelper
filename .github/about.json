@@ -1,0 +1,5 @@
+{
+  "description": "Закладка в браузере: таблица со страницы в Excel, статья в Word и PDF, картинки, звук и видео со страницы, скриншот. Без установки расширений.",
+  "homepage": "https://bogdanuz.github.io/ConsoleHelper/",
+  "topics": ["bookmarklet", "excel", "xlsx", "docx", "pdf", "table-extraction", "media-downloader", "hls", "browser-tool", "russian"]
+}

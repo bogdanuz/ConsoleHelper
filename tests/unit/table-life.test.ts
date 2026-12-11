@@ -70,11 +70,14 @@ describe('table editor controls', () => {
     expect(label?.style.display).toBe('none');
     const back = [...document.querySelectorAll('button')].find((node) => node.textContent === 'Назад');
     expect(back).toBeTruthy();
-    const modal = back?.parentElement?.parentElement as HTMLElement;
-    modal.style.display = 'flex';
+    const editor = back?.parentElement?.parentElement?.parentElement as HTMLElement;
+    editor.style.display = 'flex';
     back?.click();
-    expect(modal.style.display).toBe('none');
+    expect(editor.style.display).toBe('none');
     expect((window as unknown as { __tx?: unknown }).__tx).toBeTruthy();
+    const editorButtons = [...editor.querySelectorAll('button')];
+    expect(editorButtons.some((node) => node.textContent === 'Закрыть')).toBe(false);
+    expect(editorButtons.some((node) => node.textContent === 'Скачать Excel')).toBe(true);
   });
 
   it('does not offer title-above-sum on found tables', () => {
@@ -82,6 +85,37 @@ describe('table editor controls', () => {
     expect(code).not.toContain('Название над суммой');
     expect(code).toContain('Назад');
     expect(code).toContain('Умная вёрстка');
+    expect(code).toContain('Открыть');
+    expect(code).not.toContain('✎');
+  });
+
+  it('keeps the first column gap until the person asks to move it', () => {
+    const code = readFileSync(join(root, 'public/tools/text-to-table.js'), 'utf8');
+    expect(code).not.toContain('Слов:');
+    (0, eval)(code);
+    const values = () =>
+      [...document.querySelectorAll<HTMLInputElement>('input[type=number]')].map((node) => node.value);
+    expect(values()).toEqual(['6', '14']);
+    const closer = [...document.querySelectorAll('button')].find((node) => node.textContent === 'Столбцы ближе');
+    closer?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(values()).toEqual(['6', '10']);
+    expect([...document.querySelectorAll('button')].some((node) => node.textContent === 'Как на странице')).toBe(
+      true,
+    );
+  });
+
+  it('stops listening to the mouse after Close', () => {
+    const added = vi.spyOn(window, 'addEventListener');
+    const removed = vi.spyOn(window, 'removeEventListener');
+    const code = readFileSync(join(root, 'public/tools/text-to-table.js'), 'utf8');
+    (0, eval)(code);
+    const moves = added.mock.calls.filter(([type]) => type === 'mousemove').map(([, fn]) => fn);
+    (window as unknown as { __tx: { destroy: () => void } }).__tx.destroy();
+    const freed = removed.mock.calls.filter(([type]) => type === 'mousemove').map(([, fn]) => fn);
+    expect(moves.length).toBeGreaterThan(0);
+    moves.forEach((fn) => expect(freed).toContain(fn));
+    added.mockRestore();
+    removed.mockRestore();
   });
 });
 
@@ -131,5 +165,20 @@ describe('menu load failure', () => {
     copy?.click();
     await vi.waitFor(() => expect(copied[0]).toBe('javascript:void(0)'));
     expect(document.documentElement.textContent).toContain('Скриншот из полной закладки не откроется');
+  });
+
+  it('shows the same card when the tool list never arrives', async () => {
+    const alertSpy = vi.fn();
+    vi.stubGlobal('alert', alertSpy);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: false, status: 403, text: async () => '', json: async () => [] }) as Response),
+    );
+    (window as unknown as { __CH_BASE__: string }).__CH_BASE__ = 'https://example.com/ConsoleHelper/tools/';
+    const code = readFileSync(join(root, 'public/tools/launcher.js'), 'utf8');
+    await (0, eval)(code);
+    await vi.waitFor(() => expect(document.querySelector('[data-ch-fetch-fail]')).toBeTruthy());
+    expect(alertSpy).not.toHaveBeenCalled();
+    expect(document.querySelector('[data-ch-fetch-fail]')?.textContent).toContain('список инструментов не пришёл');
   });
 });
