@@ -1,6 +1,18 @@
 # Local concept notes / screenshots — keep on disk, never push
 concept/
 
+# PDF is paused. Files stay on this computer and must not go to GitHub.
+public/tools/pdf-to-text.js
+src/core/pdfText.ts
+src/core/pdfView.ts
+src/core/pdfReconcile.ts
+tests/unit/pdf*.ts
+tests/unit/pdf-release.test.ts
+public/vendor/pdf.min.js
+public/vendor/pdf.worker.min.js
+public/vendor/tesseract/
+.cursor/skills/pdf-browser/
+
 # Quarantine instead of delete — local only, never on GitHub
 fordelete/
 

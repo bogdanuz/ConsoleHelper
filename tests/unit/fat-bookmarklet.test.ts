@@ -18,11 +18,10 @@ describe('fat bookmarklet', () => {
     const payload = Buffer.from(m![1]!, 'base64').toString('utf8');
     expect(payload).toContain('__CH_BUNDLE__');
     expect(payload).toContain('https://bogdanuz.github.io/ConsoleHelper/tools/');
-    expect(payload).toContain('pdf-to-text');
+    expect(payload).not.toContain('pdf-to-text');
+    expect(payload).toContain('text-to-table');
     expect(payload).not.toContain('Дашборд → таблица');
-    expect(payload).toContain('Сначала обведи область');
-    expect(payload).toContain('Обведённый кусок');
-    expect(payload).toContain('Скачать Excel');
+    expect(payload).toContain('Умная вёрстка');
     expect(payload).not.toContain('127.0.0.1');
   });
 

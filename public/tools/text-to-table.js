@@ -48,6 +48,13 @@
       (/^\d{2,}([-_]\d+){1,4}$/.test(t) && t.length <= 32)
     );
   };
+  const looksLikeLooseCode = (text) => {
+    const t = String(text || '').trim();
+    if (!t || t.length > 16 || /\s/.test(t)) return false;
+    if (parseRuNumber(t) !== null || looksLikeId(t)) return false;
+    if (!/[A-Za-zА-Яа-я]/.test(t)) return false;
+    return /\d/.test(t) || /[-_]/.test(t);
+  };
   const looksLikeTitle = (text) => {
     const t = String(text || '').trim();
     if (!t || looksLikeId(t)) return false;
@@ -82,20 +89,24 @@
         const first = cells[0] || '';
         const idToken =
           (looksLikeId(first) && first) || (cells.slice(1).find((c) => looksLikeId(c)) || '');
+        const only = cells.filter(Boolean);
+        const looseToken =
+          idToken || only.length !== 1 || !looksLikeLooseCode(only[0]) ? '' : only[0];
+        const token = idToken || looseToken;
         const prev = out[out.length - 1];
         const nonEmpty = cells.filter(Boolean).length;
         const continuation =
           prev &&
           looksLikeTitle(prev[0] || '') &&
           nonEmpty <= 2 &&
-          !!idToken &&
-          !(prev[1] && looksLikeId(prev[1])) &&
+          !!token &&
+          !(prev[1] && (looksLikeId(prev[1]) || looksLikeLooseCode(prev[1]))) &&
           !outPending[out.length - 1];
         if (continuation && prev) {
-          outPending[out.length - 1] = idToken;
+          outPending[out.length - 1] = token;
           for (let c = 0; c < row.length; c++) {
             const v = String(row[c] || '').trim();
-            if (!v || v === idToken) continue;
+            if (!v || v === token) continue;
             while (prev.length <= c) prev.push('');
             if (!String(prev[c] || '').trim()) prev[c] = v;
           }
@@ -304,6 +315,19 @@
     return out;
   };
 
+  const isNumberPiece = (text) => {
+    const s = String(text || '').trim();
+    return /\d/.test(s) && /^[\d\s.,%+\-–—]+$/.test(s);
+  };
+  const glueNumberPieces = (prev, next) => {
+    if (!isNumberPiece(prev) || !isNumberPiece(next)) return false;
+    const left = String(prev).trim();
+    const right = String(next).trim();
+    if (/^[,.]/.test(right) || /[,.]$/.test(left)) return true;
+    return /^\d{1,2}$/.test(left) && /^\d{3}(?:[,.]\d+)?%?$/.test(right);
+  };
+  const joinFragmentText = (prev, next) =>
+    glueNumberPieces(prev, next) ? String(prev) + String(next) : String(prev) + ' ' + String(next);
   const build = (fr, mergePx, gapPx) => {
     if (!fr.length) return [];
     const hs = fr.map((f) => f.h).sort((a, b) => a - b);
@@ -323,7 +347,7 @@
       r.items.forEach((it) => {
         const l = m[m.length - 1];
         if (l && it.x1 - l.x2 <= mergePx) {
-          l.t += ' ' + it.t;
+          l.t = joinFragmentText(l.t, it.t);
           l.x2 = Math.max(l.x2, it.x2);
         } else m.push({ ...it });
       });
@@ -363,7 +387,7 @@
         const cells = Array(N).fill('');
         r.items.forEach((it) => {
           const k = colOf(it);
-          cells[k] = cells[k] ? cells[k] + ' ' + it.t : it.t;
+          cells[k] = cells[k] ? joinFragmentText(cells[k], it.t) : it.t;
         });
         return cells;
       })
@@ -475,9 +499,12 @@
     return b;
   };
   const paintModes = () => {
+    const canLabel = pairLabelValues(frags, Math.max(merge, 8)).use;
+    if (!canLabel) labelValues = false;
     const raw = !labelValues && !codeColumn;
     asIsBtn.style.background = raw ? '#0b5cad' : '#333';
     codeBtn.style.background = codeColumn ? '#0b5cad' : '#333';
+    labelBtn.style.display = canLabel ? '' : 'none';
     labelBtn.style.background = labelValues ? '#0b5cad' : '#333';
   };
   const askRebuild = (fn) => {
@@ -538,7 +565,28 @@
     }
   };
 
-  bar.append(status, asIsBtn, codeBtn, labelBtn, tune,
+  const backBtn = el('button', B, 'Назад', () => {
+    modal.style.display = 'none';
+    studioApi?.destroy?.();
+    studioApi = null;
+  });
+  backBtn.title = 'Вернуться к выбору области. Инструмент останется.';
+  const closer = el('button', B, 'Столбцы ближе', () => {
+    askRebuild(() => {
+      gap = Math.max(4, gap - 4);
+      gIn.value = String(gap);
+    });
+  });
+  closer.title = 'Границы столбцов ближе. Пока не нажато, сетка как при первом запуске.';
+  const wider = el('button', B, 'Столбцы дальше', () => {
+    askRebuild(() => {
+      gap = gap + 4;
+      gIn.value = String(gap);
+    });
+  });
+  wider.title = 'Границы столбцов дальше. Пока не нажато, сетка как при первом запуске.';
+  paintModes();
+  bar.append(backBtn, status, asIsBtn, codeBtn, labelBtn, closer, wider, tune,
     el('button', B + ';background:#1a7f37', 'Excel', downloadExcel),
     el('button', B + ';background:#0b5cad', 'CSV', downloadCsv),
     el('button', B + ';background:#0b5cad', 'Копировать в Excel (TSV)', copyTSV),
@@ -800,6 +848,6 @@
       root.remove();
       delete window.__tx;
     },
-    _test: { normalizeRows, looksLikeId, pairLabelValues, pinnedDelta, applyCaptureModes },
+    _test: { normalizeRows, looksLikeId, pairLabelValues, pinnedDelta, applyCaptureModes, build },
   };
 })();

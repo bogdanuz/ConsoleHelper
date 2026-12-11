@@ -17,7 +17,6 @@ Project (`.cursor/skills/`):
 - `consolehelper-core` — tool contract and which skill to open
 - `hybrid-snippet-delivery` — ordinary bookmark and full bookmark
 - `table-normalize` — лишние строки, «Умная вёрстка»
-- `pdf-browser` — PDF → текст in the browser
 - `tool-panel-ux` — tool window labels, close, progress, no layout jump
 - `excel-export` — SheetJS `.xlsx` and fallback `.xls`
 - `a11y-keyboard-launcher` — search, Esc, Enter, Alt+Shift+H

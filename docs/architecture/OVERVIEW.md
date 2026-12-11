@@ -17,6 +17,7 @@
 │  In-page tools (IIFE)                       │
 │  launcher → text-to-table / dom-tables      │
 │             cards-to-table · screenshot     │
+│  PDF снят с меню, файлы только локально     │
 │             └─→ table-studio (+ xlsx vendor)│
 │  fat bookmark: __CH_BUNDLE__ (без html2canvas)│
 └─────────────────┬───────────────────────────┘

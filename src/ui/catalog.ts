@@ -63,15 +63,6 @@ export const CATALOG_TOOLS: ToolMeta[] = [
     when: 'Данные карточками (каталог, лента), а нужен Excel.',
   },
   {
-    id: 'pdf-to-text',
-    name: 'PDF → текст',
-    file: 'tools/pdf-to-text.js',
-    tag: 'файл',
-    desc: 'Текст из PDF-файла',
-    what: 'Открывает PDF. Сверху выбираешь страницу, кусок или весь файл. Справа текст как на странице или таблица, оттуда же скачивается Excel.',
-    when: 'Нужен текст или таблица из PDF, в том числе если страница выглядит как картинка.',
-  },
-  {
     id: 'screenshot',
     name: 'Скриншот',
     file: 'tools/screenshot.js',

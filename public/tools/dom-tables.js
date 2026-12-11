@@ -83,6 +83,13 @@
       (/^\d{2,}([-_]\d+){1,4}$/.test(t) && t.length <= 32)
     );
   };
+  const looksLikeLooseCode = (text) => {
+    const t = String(text || '').trim();
+    if (!t || t.length > 16 || /\s/.test(t)) return false;
+    if (parseRuNumber(t) !== null || looksLikeId(t)) return false;
+    if (!/[A-Za-zА-Яа-я]/.test(t)) return false;
+    return /\d/.test(t) || /[-_]/.test(t);
+  };
   const looksLikeTitle = (text) => {
     const t = String(text || '').trim();
     if (!t || looksLikeId(t)) return false;
@@ -120,20 +127,24 @@
         const idToken =
           (looksLikeId(first) && first) ||
           (cells.slice(1).find((c) => looksLikeId(c)) || '');
+        const only = cells.filter(Boolean);
+        const looseToken =
+          idToken || only.length !== 1 || !looksLikeLooseCode(only[0]) ? '' : only[0];
+        const token = idToken || looseToken;
         const prev = out[out.length - 1];
         const nonEmpty = cells.filter(Boolean).length;
         const continuation =
           prev &&
           looksLikeTitle(prev[0] || '') &&
           nonEmpty <= 2 &&
-          !!idToken &&
-          !(prev[1] && looksLikeId(prev[1])) &&
+          !!token &&
+          !(prev[1] && (looksLikeId(prev[1]) || looksLikeLooseCode(prev[1]))) &&
           !outPending[out.length - 1];
         if (continuation && prev) {
-          outPending[out.length - 1] = idToken;
+          outPending[out.length - 1] = token;
           for (let c = 0; c < row.length; c++) {
             const v = String(row[c] || '').trim();
-            if (!v || v === idToken) continue;
+            if (!v || v === token) continue;
             while (prev.length <= c) prev.push('');
             if (!String(prev[c] || '').trim()) prev[c] = v;
           }
@@ -372,10 +383,9 @@
   const status = el('span', 'font-weight:600;margin-right:8px');
   const view = el('div', 'flex:1;overflow:hidden;display:flex;flex-direction:column;min-height:0');
   const paintModes = () => {
-    const raw = !labelValues && !codeColumn;
+    const raw = !codeColumn;
     asIsBtn.style.background = raw ? '#0b5cad' : '#333';
     codeBtn.style.background = codeColumn ? '#0b5cad' : '#333';
-    labelBtn.style.background = labelValues ? '#0b5cad' : '#333';
   };
   const retune = (fn) => {
     if (dirty && !confirm('Собрать заново? Правки пропадут.')) return;
@@ -395,14 +405,8 @@
       codeColumn = !codeColumn;
     }),
   );
-  const labelBtn = el('button', B, 'Название над суммой', () =>
-    retune(() => {
-      labelValues = !labelValues;
-    }),
-  );
   codeBtn.title =
     'Выравнивает кривую сетку и ставит код в новый столбец, если он нашёлся.';
-  labelBtn.title = 'Для блоков, где название стоит над числом.';
   paintModes();
 
   let studioRaw = [];
@@ -419,7 +423,6 @@
     if (!userPickedModes) {
       codeColumn = JSON.stringify(normalizeRows(studioRaw).rows) !== JSON.stringify(studioRaw);
     }
-    if (labelValues) note = 'не похоже на подписи над числами';
     if (codeColumn) studioRows = normalizeRows(studioRaw).rows;
     paintModes();
     status.textContent = `${studioTitle}: строк ${studioRows.length}${note ? ' · ' + note : ''}`;
@@ -439,11 +442,17 @@
     }
   };
 
+  const backBtn = el('button', B, 'Назад', () => {
+    modal.style.display = 'none';
+    studioApi?.destroy?.();
+    studioApi = null;
+  });
+  backBtn.title = 'Вернуться к списку таблиц. Инструмент останется.';
   bar.append(
+    backBtn,
     status,
     asIsBtn,
     codeBtn,
-    labelBtn,
     el('button', B + ';background:#1a7f37', 'Excel', () => void downloadExcel(currentRows())),
     el('button', B + ';background:#0b5cad', 'CSV', downloadCsv),
     el('button', B + ';background:#0b5cad', 'Копировать в Excel (TSV)', copyTSV),

@@ -17,7 +17,6 @@ const INCLUDE = new Set([
   'dom-tables.js',
   'table-studio.js',
   'cards-to-table.js',
-  'pdf-to-text.js',
 ]);
 
 const screenshotStub = `(() => {})();`;

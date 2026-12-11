@@ -9,8 +9,11 @@ const skillsDir = join(root, '.cursor/skills');
 const retired = ['static-tool-hub-architecture', 'table-pipeline-product'];
 const ghosts = ['product-owner-plain', 'github-pages-static', 'ux-ui-2026-minimal'];
 
+const localBacklog = new Set(['pdf-browser']);
+
 function skillNames(): string[] {
   return readdirSync(skillsDir).filter((name) => {
+    if (localBacklog.has(name)) return false;
     const skill = join(skillsDir, name, 'SKILL.md');
     try {
       return statSync(skill).isFile();

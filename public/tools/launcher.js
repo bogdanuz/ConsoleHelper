@@ -1,5 +1,5 @@
 (async () => {
-  const CH_VERSION = window.__CH_VERSION__ || '0.17.0';
+  const CH_VERSION = window.__CH_VERSION__ || '0.18.0';
   const HOTKEY_CODE = 'KeyH';
   const mode = window.__CH_MODE__ || 'open';
   window.__CH_MODE__ = undefined;
@@ -108,6 +108,56 @@
       window.__ch_menu_cleanup = undefined;
     };
 
+    const showBlocked = (message) => {
+      document.getElementById('__ch_fetch_fail')?.remove();
+      const card = document.createElement('div');
+      card.id = '__ch_fetch_fail';
+      card.setAttribute('data-ch-fetch-fail', '1');
+      card.style.cssText =
+        'position:fixed;right:16px;bottom:16px;z-index:2147483647;width:320px;background:#171a1f;color:#e8eaed;' +
+        'border:1px solid #2a3038;border-radius:10px;padding:12px;box-shadow:0 8px 28px rgba(0,0,0,.45);' +
+        'font:13px/1.4 system-ui,sans-serif;display:flex;flex-direction:column;gap:8px';
+      const title = document.createElement('div');
+      title.style.fontWeight = '600';
+      title.textContent = 'Меню не загрузилось';
+      const line = document.createElement('div');
+      line.style.color = '#9aa0a6';
+      line.textContent =
+        'Сайт запретил загрузку меню' + (message ? ' (' + message + ')' : '') + '.';
+      const shot = document.createElement('div');
+      shot.style.color = '#9aa0a6';
+      shot.textContent = 'Скриншот из полной закладки не откроется. Для него нужна обычная закладка.';
+      const status = document.createElement('div');
+      status.style.color = '#9aa0a6';
+      const copy = document.createElement('button');
+      copy.type = 'button';
+      copy.textContent = 'Скопировать полную закладку';
+      copy.style.cssText =
+        'border:0;border-radius:8px;padding:8px 12px;background:#0b5cad;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer';
+      copy.onclick = async () => {
+        try {
+          const url = new URL('../fat-bookmarklet.txt', base).href;
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const text = (await res.text()).trim();
+          if (!text.startsWith('javascript:')) throw new Error('пустой ответ');
+          await navigator.clipboard.writeText(text);
+          status.textContent = 'Скопировано. Сделай закладку и вставь эту команду в адрес.';
+        } catch {
+          status.textContent =
+            'Не скопировалось. Открой сайт ConsoleHelper и нажми «Скопировать полную закладку».';
+        }
+      };
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.textContent = 'Закрыть';
+      close.style.cssText =
+        'border:0;border-radius:8px;padding:8px 12px;background:#a00;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer';
+      close.onclick = () => card.remove();
+      card.append(title, line, shot, copy, status, close);
+      document.documentElement.appendChild(card);
+    };
+
     const run = async (t) => {
       closeMenu();
       try {
@@ -117,7 +167,7 @@
         const code = await res.text();
         (0, eval)(code);
       } catch (e) {
-        alert('Ошибка: ' + e.message);
+        showBlocked(e && e.message ? e.message : '');
       }
     };
 

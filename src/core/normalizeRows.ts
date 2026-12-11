@@ -1,10 +1,25 @@
-import { isZeroish, looksLikeId, looksLikeTitle } from './parseRuNumber';
+import { isZeroish, looksLikeId, looksLikeTitle, parseRuNumber } from './parseRuNumber';
 import type { NormalizeOptions, NormalizeResult } from './types';
 
 const DEPT_RE = /\s*\(([^)]{1,32})\)\s*$/;
 
 function nonEmptyCount(row: string[]): number {
   return row.filter((c) => c.trim()).length;
+}
+
+/** Short code the old id patterns miss: one token, not a number, not a sentence. */
+function looksLikeLooseCode(text: string): boolean {
+  const t = text.trim();
+  if (!t || t.length > 16 || /\s/.test(t)) return false;
+  if (parseRuNumber(t) !== null || looksLikeId(t)) return false;
+  if (!/[A-Za-zА-Яа-я]/.test(t)) return false;
+  return /\d/.test(t) || /[-_]/.test(t);
+}
+
+function looseTokenFromRow(row: string[]): string {
+  const cells = row.map((c) => c.trim()).filter(Boolean);
+  if (cells.length !== 1) return '';
+  return looksLikeLooseCode(cells[0] ?? '') ? cells[0]! : '';
 }
 
 function idTokenFromRow(row: string[]): string {
@@ -112,20 +127,22 @@ export function normalizeRows(
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i]!;
       const idToken = idTokenFromRow(row);
+      const looseToken = idToken ? '' : looseTokenFromRow(row);
+      const token = idToken || looseToken;
       const prev = out[out.length - 1];
       const continuation =
         prev &&
         looksLikeTitle(prev[0] ?? '') &&
         nonEmptyCount(row) <= 2 &&
-        !!idToken &&
-        !(prev[1] && looksLikeId(prev[1])) &&
+        !!token &&
+        !(prev[1] && (looksLikeId(prev[1] ?? '') || looksLikeLooseCode(prev[1] ?? ''))) &&
         !outPending[out.length - 1];
 
       if (continuation && prev) {
-        outPending[out.length - 1] = idToken;
+        outPending[out.length - 1] = token;
         for (let c = 0; c < row.length; c++) {
           const v = row[c]?.trim() ?? '';
-          if (!v || v === idToken) continue;
+          if (!v || v === token) continue;
           while (prev.length <= c) prev.push('');
           if (!String(prev[c] ?? '').trim()) prev[c] = v;
         }

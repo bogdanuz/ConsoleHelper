@@ -3,7 +3,7 @@ name: consolehelper-core
 description: >-
   Guides ConsoleHelper architecture and the in-page tool contract. Use when
   adding a tool, changing the launcher or the Pages catalog, or choosing
-  between DOM, PDF, screenshot, and paste.
+  between a DOM table, on-screen text, screenshot, and paste.
 ---
 
 # ConsoleHelper core
@@ -28,7 +28,6 @@ Implement once in `src/core/`, test in `tests/unit/`, then keep the in-page copy
 | Need | Where |
 |------|--------|
 | Crooked on-screen table | skill `table-normalize` |
-| PDF file | skill `pdf-browser` |
 | Excel file | skill `excel-export` |
 | Menu keys | skill `a11y-keyboard-launcher` |
 | Install steps | skill `simple-onboarding-wizard` |

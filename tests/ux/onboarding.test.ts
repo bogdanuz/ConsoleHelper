@@ -25,7 +25,7 @@ describe('onboarding wizard mechanics', () => {
     const bookmark = ONBOARDING_STEPS.find((step) => step.id === 'bookmark')!;
     expect(bookmark.how.join(' ')).toMatch(/Mac/);
     const use = ONBOARDING_STEPS.find((step) => step.id === 'use')!;
-    expect(use.how.join(' ')).toMatch(/как на странице/);
+    expect(use.how.join(' ')).toMatch(/как на странице/i);
   });
 
   it('advances and clamps step index', () => {

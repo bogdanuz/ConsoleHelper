@@ -41,7 +41,6 @@ Most of these are true:
 - `normalizeRows(rows, options)` → `{ rows, meta }` (`src/core/normalizeRows.ts`, options in `src/core/types.ts`)
 - `parseRuNumber(text)` → `number | null`
 - `buildGrid(fragments, merge, gap)` → `string[][]`
-- PDF tables call `smartTableRows` (skill `pdf-browser`)
 
 ## Tests
 

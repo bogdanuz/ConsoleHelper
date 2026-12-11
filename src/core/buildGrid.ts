@@ -1,5 +1,28 @@
 import type { Fragment } from './types';
 
+/** A fragment that is only part of a number: digits, comma, dot, percent. */
+export function isNumberPiece(text: string): boolean {
+  const s = text.trim();
+  return /\d/.test(s) && /^[\d\s.,%+\-–—]+$/.test(s);
+}
+
+/**
+ * Glue split pieces of one number ("12" + "763,50").
+ * Two finished amounts stay apart ("966" + "256,54").
+ */
+export function glueNumberPieces(prev: string, next: string): boolean {
+  if (!isNumberPiece(prev) || !isNumberPiece(next)) return false;
+  const left = prev.trim();
+  const right = next.trim();
+  if (/^[,.]/.test(right) || /[,.]$/.test(left)) return true;
+  return /^\d{1,2}$/.test(left) && /^\d{3}(?:[,.]\d+)?%?$/.test(right);
+}
+
+export function joinFragmentText(prev: string, next: string): string {
+  if (glueNumberPieces(prev, next)) return `${prev}${next}`;
+  return `${prev} ${next}`;
+}
+
 /**
  * Spatial fragments → string grid (port of concept tx.build).
  */
@@ -31,7 +54,7 @@ export function buildGrid(
     for (const it of r.items) {
       const prev = merged[merged.length - 1];
       if (prev && it.x1 - prev.x2 <= merge) {
-        prev.t += ' ' + it.t;
+        prev.t = joinFragmentText(prev.t, it.t);
         prev.x2 = Math.max(prev.x2, it.x2);
       } else {
         merged.push({ ...it });
@@ -80,7 +103,7 @@ export function buildGrid(
       const cells = Array<string>(N).fill('');
       for (const it of r.items) {
         const k = colOf(it);
-        cells[k] = cells[k] ? `${cells[k]} ${it.t}` : it.t;
+        cells[k] = cells[k] ? joinFragmentText(cells[k], it.t) : it.t;
       }
       return cells;
     })
