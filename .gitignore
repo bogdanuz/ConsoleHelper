@@ -1,0 +1,109 @@
+# Not needed for the bookmark to run. Stays on this computer only.
+archive/
+docs/
+AGENTS.md
+.cursor/
+public/board.html
+concept/
+concept/**
+
+# Bin the owner empties later. Do not store things here.
+fordelete/
+
+# Paused pieces. If they reappear in the project folders, they still must not go to GitHub.
+ext/
+public/tools/text-to-doc.js
+public/tools/page-export.js
+public/tools/pdf-to-text.js
+public/tools/media-grab.js
+public/ConsoleHelper-extension.zip
+public/ConsoleHelper-setup.cmd
+src/core/pdfText.ts
+src/core/pdfView.ts
+src/core/pdfReconcile.ts
+public/vendor/pdf.min.js
+public/vendor/pdf.worker.min.js
+public/vendor/tesseract/
+scripts/copy-pdf-vendor.mjs
+scripts/zip-extension.mjs
+scripts/sync-ext-vendor.mjs
+scripts/write-ext-icons.mjs
+tests/unit/pdf*.ts
+tests/unit/pdf-release.test.ts
+tests/unit/text-to-doc-tool.test.ts
+tests/unit/page-export-tool.test.ts
+tests/unit/extension-pack.test.ts
+tests/unit/ext*.test.ts
+tests/unit/agent-skills.test.ts
+tests/e2e/extension-smoke.spec.ts
+
+# Private samples and scratch notes — this computer only
+local/
+samples/local/
+downloads/
+*.har
+
+# Dependencies (reinstall with npm install)
+node_modules/
+
+# Build output (recreate with npm run build)
+dist/
+dist-ext/
+
+# Env & secrets — never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+credentials*.json
+
+# Logs & debug
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.cursor/debug*.log
+.cursor/debug-*.log
+.cursor/**/debug*.log
+
+# Test / coverage / e2e artifacts
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Bundler / tooling caches
+.vite/
+.cache/
+.turbo/
+*.tsbuildinfo
+
+# OS junk
+.DS_Store
+Thumbs.db
+Desktop.ini
+ehthumbs.db
+
+# Editors (keep project .cursor/rules & skills tracked)
+.idea/
+*.swp
+*.swo
+*~
+
+# Local-only overrides
+*.local
+*.local.*
+.vscode/settings.json
+.vscode/*.local.json
+
+# Optional scratch / temp
+tmp/
+temp/
+*.tmp
+*.bak
+*.orig

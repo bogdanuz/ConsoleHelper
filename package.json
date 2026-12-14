@@ -1,0 +1,37 @@
+{
+  "name": "console-helper",
+  "version": "0.36.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "ConsoleHelper: bookmark that extracts an on-page table to Excel, Word, PDF, Markdown, CSV or HTML",
+  "scripts": {
+    "dev": "vite",
+    "build:fat": "node scripts/build-fat-bookmarklet.mjs",
+    "build": "npm run build:fat && tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "verify": "npm run build:fat && npm test && npm run build && npm run test:e2e",
+    "vendor:xlsx": "node scripts/copy-xlsx-vendor.mjs",
+    "vendor:ocr": "node scripts/copy-ocr-vendor.mjs",
+    "vendor:mux": "node scripts/copy-mux-vendor.mjs",
+    "sync:panel-geom": "node scripts/sync-ch-panel-geom.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.52.0",
+    "@types/node": "^26.6.6",
+    "html2canvas": "^1.4.1",
+    "jsdom": "^26.1.0",
+    "pdfjs-dist": "^3.11.174",
+    "tesseract.js": "^5.1.1",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vitest": "^3.1.4",
+    "xlsx": "^0.18.5"
+  },
+  "dependencies": {
+    "mux.js": "^7.1.0"
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "description": "Таблица с открытой страницы в Excel, Word, PDF, Markdown, CSV или HTML. Обычная закладка и полная, если страница пишет Failed to fetch.",
+  "homepage": "https://bogdanuz.github.io/ConsoleHelper/",
+  "topics": ["bookmarklet", "excel", "xlsx", "docx", "pdf", "table-extraction", "browser-tool", "russian"]
+}
